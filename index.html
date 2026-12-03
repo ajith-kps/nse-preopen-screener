@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NSE Pre-Open Gapper & Catalyst Screener | 9:09 AM Terminal</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono for institutional terminal precision -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#090d16',
+            panel: '#0f1623',
+            panelHover: '#151e30',
+            borderSubtle: '#1e293b',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom scrollbar for dark institutional aesthetic */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090d16;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-obsidian text-slate-200 font-sans antialiased min-h-screen selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Top Institutional Header Bar -->
+  <header class="sticky top-0 z-30 bg-obsidian/90 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-emerald-500/20 to-sky-500/20 border border-emerald-500/40 flex items-center justify-center shadow-lg shadow-emerald-950/30">
+          <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">NSE Pre-Open Gapper Terminal</h1>
+            <span id="csvModeBadge" class="hidden text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full border"></span>
+          </div>
+          <p class="text-xs text-slate-400">9:09 AM IST Catalyst, Volume &amp; Residual Bid/Ask Screener</p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Sample Loader, Upload Trigger, Live IST Clock -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-panel border border-slate-800 text-xs font-mono text-slate-300">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="istClock">--:--:-- IST</span>
+        </div>
+
+        <button id="loadSampleBtn" type="button" class="px-3.5 py-2 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          Load Sample Nov 25 Nifty 50 Data
+        </button>
+
+        <label for="csvFileInput" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-md shadow-emerald-950/50 transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          Upload NSE Pre-Open CSV
+        </label>
+        <input id="csvFileInput" type="file" accept=".csv" class="hidden" />
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Container -->
+  <main class="max-w-[1600px] mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- Toast / Notification Banner (Replaces alert()) -->
+    <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 max-w-md px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 shadow-2xl text-xs font-medium text-slate-100 flex items-center gap-2.5 transition-all">
+      <span id="toastDot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+      <span id="toastMessage">Action completed.</span>
+    </div>
+
+    <!-- Drag-and-Drop Upload Zone (Compact bar once loaded, prominent initially) -->
+    <section id="dropZone" class="rounded-xl border-2 border-dashed border-slate-700/80 hover:border-emerald-500/60 bg-panel/60 hover:bg-panel transition-all p-5 text-center cursor-pointer">
+      <div class="max-w-xl mx-auto flex flex-col sm:flex-row items-center justify-center gap-4">
+        <div class="w-11 h-11 rounded-xl bg-slate-800/90 border border-slate-700 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <div class="text-center sm:text-left">
+          <p class="text-sm font-semibold text-white">Drop your <span class="font-mono text-emerald-400">MW-Pre-Open-Market-*.csv</span> file here, or click to browse</p>
+          <p class="text-xs text-slate-400 mt-0.5">Supports both <span class="text-slate-300">9:08+ AM Final Data</span> and <span class="text-amber-400">Pre-9:08 AM Indicative Equilibrium</span> exports automatically.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Market Breadth & Pre-Open Pulse Bar (KPI Cards) -->
+    <section id="kpiSection" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+      <!-- KPI 1: Regime & Index Gap -->
+      <div class="rounded-xl bg-panel border border-slate-800 p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Pre-Open Regime</span>
+          <span id="regimeBadge" class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">Awaiting CSV</span>
+        </div>
+        <div class="mt-2.5 flex items-baseline gap-2">
+          <span id="avgGapKpi" class="text-2xl font-mono font-bold text-white tabular-nums">--%</span>
+          <span class="text-xs text-slate-400">Avg Basket Gap</span>
+        </div>
+        <p id="fileMetaText" class="text-[11px] font-mono text-slate-500 mt-1 truncate">No file loaded</p>
+      </div>
+
+      <!-- KPI 2: Advances vs Declines -->
+      <div class="rounded-xl bg-panel border border-slate-800 p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Market Breadth</span>
+          <span id="totalStocksKpi" class="text-xs font-mono text-slate-400">0 Stocks</span>
+        </div>
+        <div class="mt-2 flex items-center justify-between text-xs font-mono font-semibold">
+          <span class="text-emerald-400"><span id="advCount">0</span> Adv</span>
+          <span class="text-slate-400"><span id="unchCount">0</span> Unch</span>
+          <span class="text-rose-400"><span id="decCount">0</span> Dec</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden flex mt-2">
+          <div id="advBar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%"></div>
+          <div id="unchBar" class="bg-slate-600 h-full transition-all duration-300" style="width: 0%"></div>
+          <div id="decBar" class="bg-rose-500 h-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- KPI 3: Total Pre-Open Turnover -->
+      <div class="rounded-xl bg-panel border border-slate-800 p-4 flex flex-col justify-between">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Pre-Open Turnover</span>
+        <div class="mt-2.5 flex items-baseline gap-1.5">
+          <span id="totalTurnoverKpi" class="text-2xl font-mono font-bold text-white tabular-nums">₹0.00</span>
+          <span class="text-xs font-mono text-slate-400">Cr</span>
+        </div>
+        <p id="totalVolumeKpi" class="text-[11px] font-mono text-slate-500 mt-1">0 total shares matched</p>
+      </div>
+
+      <!-- KPI 4: Stocks in Play Count -->
+      <div class="rounded-xl bg-panel border border-slate-800 p-4 flex flex-col justify-between">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Stocks in Play (&ge;2% Gap)</span>
+        <div class="mt-2.5 flex items-baseline gap-2">
+          <span id="sipCountKpi" class="text-2xl font-mono font-bold text-amber-400 tabular-nums">0</span>
+          <span class="text-xs text-slate-400">High-Conviction</span>
+        </div>
+        <p id="filteredCountText" class="text-[11px] font-mono text-slate-500 mt-1">0 matching active filters</p>
+      </div>
+
+      <!-- KPI 5: Strongest Leader -->
+      <div class="rounded-xl bg-panel border border-slate-800 p-4 flex flex-col justify-between">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Top Institutional Mover</span>
+        <div class="mt-2.5 flex items-baseline justify-between gap-2">
+          <span id="topLeaderSymbol" class="text-xl font-mono font-bold text-white truncate">--</span>
+          <span id="topLeaderGap" class="text-sm font-mono font-bold text-emerald-400 tabular-nums">--</span>
+        </div>
+        <p id="topLeaderSub" class="text-[11px] font-mono text-slate-500 mt-1 truncate">Load CSV to detect leader</p>
+      </div>
+    </section>
+
+    <!-- Top Actionable Setups (Pre-9:15 AM Playbook) Spotlight Cards -->
+    <section class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-white">Top Actionable Setups (Pre-9:15 AM Playbook)</h2>
+          <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-mono">Ranked by Stock-in-Play Score</span>
+        </div>
+        <span class="text-xs text-slate-400">Combines Gap %, Pre-Open Turnover, Residual Bid/Ask Imbalance &amp; 52W Breakout Proximity</span>
+      </div>
+
+      <div id="spotlightGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+        <!-- Populated dynamically via JS -->
+        <div class="col-span-full rounded-xl bg-panel border border-slate-800 p-8 text-center text-sm text-slate-400">
+          Upload an NSE Pre-Open CSV or click <span class="text-amber-400 font-medium">"Load Sample Nov 25 Nifty 50 Data"</span> above to generate your pre-9:15 AM trading playbook.
+        </div>
+      </div>
+    </section>
+
+    <!-- Main 12-Column Split: Screener Controls + Table (8 cols) & R:R Calculator + Checklist (4 cols) -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+
+      <!-- Left 8 Columns: Interactive Filter Bar + Full Screener Table -->
+      <section class="xl:col-span-8 space-y-3">
+        <!-- Interactive Filter Controls -->
+        <div class="rounded-xl bg-panel border border-slate-800 p-4 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-semibold text-slate-300">Quick Presets:</span>
+              <button type="button" data-preset="sip" class="preset-btn px-2.5 py-1 rounded-md text-xs font-mono font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/25 transition cursor-pointer">
+                Stocks in Play (&ge;2.0% &amp; &ge;50K)
+              </button>
+              <button type="button" data-preset="default" class="preset-btn px-2.5 py-1 rounded-md text-xs font-mono font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition cursor-pointer">
+                Standard (&ge;1.5% &amp; &ge;50K)
+              </button>
+              <button type="button" data-preset="movers" class="preset-btn px-2.5 py-1 rounded-md text-xs font-mono font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition cursor-pointer">
+                All Movers (&ge;1.0%)
+              </button>
+              <button type="button" data-preset="all" class="preset-btn px-2.5 py-1 rounded-md text-xs font-mono font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition cursor-pointer">
+                Show All (0%)
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button id="copyWatchlistBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition flex items-center gap-1.5 cursor-pointer" title="Copy NSE:SYMBOL list for TradingView / Upstox">
+                <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                </svg>
+                Copy Watchlist
+              </button>
+              <button id="exportCsvBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition flex items-center gap-1.5 cursor-pointer">
+                <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                Export CSV
+              </button>
+            </div>
+          </div>
+
+          <!-- Filter Inputs Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t border-slate-800/80">
+            <div>
+              <label class="block text-[11px] font-medium text-slate-400 mb-1">Min Abs Gap (%)</label>
+              <input id="minGapInput" type="number" step="0.1" min="0" value="1.5" class="w-full px-2.5 py-1.5 rounded-lg bg-obsidian border border-slate-700 text-xs font-mono text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-400 mb-1">Min Pre-Open Qty</label>
+              <input id="minQtyInput" type="number" step="10000" min="0" value="50000" class="w-full px-2.5 py-1.5 rounded-lg bg-obsidian border border-slate-700 text-xs font-mono text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-400 mb-1">Min Turnover (₹ Cr)</label>
+              <input id="minTurnoverInput" type="number" step="1" min="0" value="5" class="w-full px-2.5 py-1.5 rounded-lg bg-obsidian border border-slate-700 text-xs font-mono text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-400 mb-1">Direction</label>
+              <select id="directionFilter" class="w-full px-2.5 py-1.5 rounded-lg bg-obsidian border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500">
+                <option value="ALL">All Gaps (Up &amp; Down)</option>
+                <option value="BULL">Bullish Gap-Ups Only (+)</option>
+                <option value="BEAR">Bearish Gap-Downs Only (-)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-400 mb-1">Search Symbol</label>
+              <input id="symbolSearchInput" type="text" placeholder="e.g. INFY, SHRIRAM..." class="w-full px-2.5 py-1.5 rounded-lg bg-obsidian border border-slate-700 text-xs font-mono text-white uppercase placeholder:normal-case placeholder:font-sans placeholder:text-slate-500 focus:outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Full Interactive Screener Table -->
+        <div class="rounded-xl bg-panel border border-slate-800 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-900/90 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400 select-none">
+                  <th class="py-3 px-3.5 cursor-pointer hover:text-white" data-sort="symbol">Symbol <span class="sort-ind"></span></th>
+                  <th class="py-3 px-3 text-right cursor-pointer hover:text-white" data-sort="prevClose">Prev Close <span class="sort-ind"></span></th>
+                  <th class="py-3 px-3 text-right cursor-pointer hover:text-white" data-sort="openPrice">Active Open <span class="sort-ind"></span></th>
+                  <th class="py-3 px-3 text-right cursor-pointer hover:text-white" data-sort="pctChange">Gap % <span class="sort-ind">▼</span></th>
+                  <th class="py-3 px-3 text-right cursor-pointer hover:text-white" data-sort="volume">Pre-Open Qty <span class="sort-ind"></span></th>
+                  <th class="py-3 px-3 text-right cursor-pointer hover:text-white" data-sort="turnoverCr">Value (₹ Cr) <span class="sort-ind"></span></th>
+                  <th class="py-3 px-3 cursor-pointer hover:text-white" data-sort="imbalanceRatio">Residual Bid vs Ask <span class="sort-ind"></span></th>
+                  <th class="py-3 px-3 text-right cursor-pointer hover:text-white" data-sort="dist52High">% vs 52W High <span class="sort-ind"></span></th>
+                  <th class="py-3 px-3.5">Setup Classification</th>
+                </tr>
+              </thead>
+              <tbody id="screenerTableBody" class="divide-y divide-slate-800/70 text-xs font-mono tabular-nums">
+                <tr>
+                  <td colspan="9" class="py-10 px-4 text-center font-sans text-slate-400">
+                    No data loaded yet. Upload your NSE Pre-Open CSV or load the sample file to begin screening.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="px-4 py-2.5 bg-slate-900/60 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+            <span>Tip: Click any row to open a detailed <strong class="text-slate-200">9:15–9:30 AM VWAP Execution Plan</strong> &amp; auto-fill the Risk/Reward calculator.</span>
+            <span id="tableFooterCount" class="font-mono">Showing 0 of 0 stocks</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right 4 Columns: Position Size & 1:3 R:R Calculator + Pre-Market Routine Checklist -->
+      <aside class="xl:col-span-4 space-y-4">
+
+        <!-- Position Size & 1:3 R:R Calculator -->
+        <div class="rounded-xl bg-panel border border-slate-800 p-4 space-y-3.5">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+            <div>
+              <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                </svg>
+                Position Size &amp; 1:3 R:R Calculator
+              </h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">Fixed-rupee risk sizing + Upstox cost estimator</p>
+            </div>
+            <span id="calcSymbolTag" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-sky-400 border border-slate-700">CUSTOM</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Max Risk / Trade (₹)</label>
+              <input id="calcRiskRs" type="number" value="1500" step="100" min="100" class="w-full px-2.5 py-1.5 rounded-lg bg-obsidian border border-slate-700 text-xs font-mono text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Product Mode</label>
+              <select id="calcProductMode" class="w-full px-2.5 py-1.5 rounded-lg bg-obsidian border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500">
+                <option value="MIS">Intraday (MIS ~5x)</option>
+                <option value="CNC">Delivery / Swing (CNC 1x)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Entry Price (₹)</label>
+              <input id="calcEntry" type="number" value="1142.00" step="0.05" class="w-full px-2.5 py-1.5 rounded-lg bg-obsidian border border-slate-700 text-xs font-mono text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Stop-Loss (₹)</label>
+              <input id="calcStop" type="number" value="1132.00" step="0.05" class="w-full px-2.5 py-1.5 rounded-lg bg-obsidian border border-slate-700 text-xs font-mono text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div class="col-span-2">
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-[11px] text-slate-400">Target Price (₹)</label>
+                <button id="auto3RBtn" type="button" class="text-[11px] font-mono text-emerald-400 hover:text-emerald-300 underline cursor-pointer">Auto-Set 1:3 Target</button>
+              </div>
+              <input id="calcTarget" type="number" value="1175.00" step="0.05" class="w-full px-2.5 py-1.5 rounded-lg bg-obsidian border border-slate-700 text-xs font-mono text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+
+          <!-- Calculator Outputs -->
+          <div class="rounded-lg bg-obsidian border border-slate-800 p-3 space-y-2 text-xs font-mono">
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400 font-sans">Direction &amp; Risk/Share:</span>
+              <span id="calcDirRisk" class="text-white font-semibold">LONG | ₹10.00/sh</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400 font-sans">Recommended Qty:</span>
+              <span id="calcQtyOut" class="text-emerald-400 font-bold text-sm">150 Shares</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400 font-sans">Margin / Capital Needed:</span>
+              <span id="calcMarginOut" class="text-slate-200">₹34,260 (Full: ₹1,71,300)</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400 font-sans">Risk : Reward Ratio:</span>
+              <span id="calcRROut" class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-bold">1 : 3.30</span>
+            </div>
+            <div class="flex items-center justify-between border-t border-slate-800/80 pt-2 text-[11px]">
+              <span class="text-slate-400 font-sans">Est. Upstox Brokerage + Taxes:</span>
+              <span id="calcFeesOut" class="text-amber-400">~₹112.40 round-trip</span>
+            </div>
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="text-slate-400 font-sans">Net Profit at Target:</span>
+              <span id="calcNetProfitOut" class="text-emerald-400 font-semibold">+₹4,837.60</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 9:09 - 9:15 AM Pre-Market Checklist -->
+        <div class="rounded-xl bg-panel border border-slate-800 p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+            <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+              </svg>
+              9:09–9:15 AM Execution Checklist
+            </h3>
+            <button id="resetChecklistBtn" type="button" class="text-[11px] text-slate-400 hover:text-white cursor-pointer">Reset</button>
+          </div>
+
+          <div class="space-y-2.5 text-xs">
+            <label class="flex items-start gap-2.5 cursor-pointer group">
+              <input type="checkbox" class="checklist-item mt-0.5 rounded bg-obsidian border-slate-600 text-emerald-500 focus:ring-0" />
+              <span class="text-slate-300 group-hover:text-white leading-relaxed">
+                <strong class="text-white">1. Verify Fresh Catalyst vs. Stale News:</strong> Confirm gap is driven by overnight earnings, index inclusion, demerger, or block deal—skip yesterday's priced-in headlines or routine non-binding MoUs.
+              </span>
+            </label>
+            <label class="flex items-start gap-2.5 cursor-pointer group">
+              <input type="checkbox" class="checklist-item mt-0.5 rounded bg-obsidian border-slate-600 text-emerald-500 focus:ring-0" />
+              <span class="text-slate-300 group-hover:text-white leading-relaxed">
+                <strong class="text-white">2. Check Sector Peer Confirmation:</strong> Verify whether peer stocks (e.g., <span class="font-mono text-slate-200">INFY + TCS</span>) are moving together to confirm institutional sector rotation.
+              </span>
+            </label>
+            <label class="flex items-start gap-2.5 cursor-pointer group">
+              <input type="checkbox" class="checklist-item mt-0.5 rounded bg-obsidian border-slate-600 text-emerald-500 focus:ring-0" />
+              <span class="text-slate-300 group-hover:text-white leading-relaxed">
+                <strong class="text-white">3. Mark Daily (<span class="font-mono">1D</span>) Swing Highs &amp; Lows:</strong> Draw horizontal lines at Yesterday's High/Low and the nearest multi-day support/resistance on Upstox before 9:15 AM.
+              </span>
+            </label>
+            <label class="flex items-start gap-2.5 cursor-pointer group">
+              <input type="checkbox" class="checklist-item mt-0.5 rounded bg-obsidian border-slate-600 text-emerald-500 focus:ring-0" />
+              <span class="text-slate-300 group-hover:text-white leading-relaxed">
+                <strong class="text-white">4. Wait for 9:15–9:30 AM Session VWAP:</strong> Never chase a 9:15 AM market order; wait for a clean dip-and-reclaim above Session VWAP (for longs) or rejection below VWAP (for shorts).
+              </span>
+            </label>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Quick Trade Plan Modal / Drawer -->
+  <div id="tradePlanModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-panel border border-slate-700 rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden animate-fadeIn">
+      <div class="px-5 py-4 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <h3 id="modalSymbol" class="text-lg font-mono font-bold text-white">INFY</h3>
+          <span id="modalGapBadge" class="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full"></span>
+          <span id="modalSetupBadge" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700"></span>
+        </div>
+        <button id="closeModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs">
+        <!-- Key Pre-Open Numbers -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono">
+          <div class="p-3 rounded-xl bg-obsidian border border-slate-800">
+            <span class="block text-[10px] font-sans uppercase text-slate-400">Prev Close &rarr; Open</span>
+            <span id="modalPrices" class="text-sm font-bold text-white mt-1 block">--</span>
+          </div>
+          <div class="p-3 rounded-xl bg-obsidian border border-slate-800">
+            <span class="block text-[10px] font-sans uppercase text-slate-400">Matched Qty &amp; Value</span>
+            <span id="modalVolVal" class="text-sm font-bold text-white mt-1 block">--</span>
+          </div>
+          <div class="p-3 rounded-xl bg-obsidian border border-slate-800">
+            <span class="block text-[10px] font-sans uppercase text-slate-400">Residual Bid vs Ask</span>
+            <span id="modalBidAsk" class="text-sm font-bold text-white mt-1 block">--</span>
+          </div>
+          <div class="p-3 rounded-xl bg-obsidian border border-slate-800">
+            <span class="block text-[10px] font-sans uppercase text-slate-400">52W Range Position</span>
+            <span id="modal52W" class="text-sm font-bold text-white mt-1 block">--</span>
+          </div>
+        </div>
+
+        <!-- Institutional Footprint Diagnosis -->
+        <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5">
+          <h4 class="font-bold text-slate-200 uppercase tracking-wider text-[11px]">Pre-Open Order Flow Diagnosis</h4>
+          <p id="modalDiagnosis" class="text-slate-300 leading-relaxed text-xs"></p>
+        </div>
+
+        <!-- 9:15 - 9:30 AM Execution Blueprint -->
+        <div class="p-3.5 rounded-xl bg-emerald-950/20 border border-emerald-500/30 space-y-2">
+          <h4 class="font-bold text-emerald-300 uppercase tracking-wider text-[11px]">9:15–9:30 AM Opening Range &amp; VWAP Execution Blueprint</h4>
+          <ul id="modalPlanList" class="space-y-1.5 text-slate-200 leading-relaxed list-disc pl-4"></ul>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800">
+          <span class="text-[11px] text-amber-400">Reminder: Cross-check <strong class="font-mono">1D</strong> Daily Swing High/Low on Upstox before placing GTT.</span>
+          <button id="modalLoadCalcBtn" type="button" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition cursor-pointer">
+            Load Levels into R:R Calculator
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    /**
+     * Realistic Sample NSE Pre-Open CSV Data (Nov 25, 2026 Nifty 50 snapshot)
+     * Includes both pre-9:08 indicative style & rich multi-stock Nifty 50 coverage
+     */
+    const SAMPLE_CSV_DATA = `SYMBOL,PREV. CLOSE,BEST BID QTY,BEST BID PRICE,BEST ASK PRICE,BEST ASK QTY,INDICATIVE EQUILIBRIUM QUANTITY,INDICATIVE EQUILIBRIUM PRICE,CHANGE,%CHANGE,FINAL PRICE,FINAL VOLUME,VALUE,FFM CAP,INDICATIVE IMBALANCE QUANTITY AT EQUILIBRIUM PRICE,INDICATIVE IMBALANCE QUANTITY AT MARKET ORDER,52 WEEK HIGH,52 WEEK LOW
+INFY,"1,103.40","76,213","1,145.00","1,145.50",32,"4,07,797","1,145.00",41.60,3.77,"1,145.00","4,07,797","46,69,27,565","3,98,420",0,0,"1,728.00","1,082.10"
+BAJFINANCE,"1,095.50","1,21,209","1,128.35","1,128.50","1,61,335","3,94,473","1,128.35",32.85,3.00,"1,128.35","3,94,473","44,51,03,609","2,85,110",0,0,"1,195.00",842.00
+BHARTIARTL,"2,128.50","1,15,743","2,175.00","2,175.50","97,453","4,16,788","2,175.00",46.50,2.18,"2,175.00","4,16,788","90,65,13,900","5,42,890",0,0,"2,172.90","1,560.00"
+TCS,"2,460.10","34,120","2,511.00","2,511.50","11,450","68,882","2,511.00",50.90,2.07,"2,511.00","68,882","17,29,62,702","3,12,450",0,0,"3,490.00","2,410.00"
+POWERGRID,264.85,336,259.60,259.65,"14,365","4,62,990",259.60,-5.25,-1.98,259.60,"4,62,990","12,01,92,204","1,18,450",0,0,345.00,242.50
+SHRIRAMFIN,995.85,"28,450","1,014.00","1,014.50","19,210","1,22,410","1,014.00",18.15,1.82,"1,014.00","1,22,410","12,41,23,740","1,45,300",0,0,"1,045.00",710.00
+TATASTEEL,142.30,"1,85,400",144.80,144.85,"62,100","8,90,250",144.80,2.50,1.76,"1,44.80","8,90,250","12,89,08,200","1,12,300",0,0,184.60,122.40
+TECHM,"1,388.00","19,840","1,411.50","1,412.00","8,120","54,320","1,411.50",23.50,1.69,"1,411.50","54,320","7,66,72,680","88,400",0,0,"1,807.70","1,310.00"
+WIPRO,284.50,"94,200",288.90,289.00,"41,300","3,15,600",288.90,4.40,1.55,288.90,"3,15,600","9,11,76,840","74,200",0,0,338.00,251.00
+ADANIPORTS,"1,218.00","14,500","1,235.50","1,236.00","18,900","61,400","1,235.50",17.50,1.44,"1,235.50","61,400","7,58,59,700","95,120",0,0,"1,621.40","1,085.00"
+NTPC,358.20,"4,120",352.40,352.50,"48,900","2,45,100",352.40,-5.80,-1.62,352.40,"2,45,100","8,63,73,240","1,65,400",0,0,448.45,328.00
+ICICIBANK,"1,294.00","68,400","1,308.50","1,309.00","54,200","2,10,500","1,308.50",14.50,1.12,"1,308.50","2,10,500","27,54,39,250","7,85,100",0,0,"1,362.35","1,080.00"
+RELIANCE,"1,288.40","92,100","1,299.00","1,299.20","88,400","3,40,800","1,299.00",10.60,0.82,"1,299.00","3,40,800","44,26,99,200","8,92,400",0,0,"1,608.80","1,217.00"
+HDFCBANK,"1,742.00","71,200","1,754.00","1,754.50","69,800","1,95,400","1,754.00",12.00,0.69,"1,754.00","1,95,400","34,27,31,600","11,42,000",0,0,"1,880.00","1,460.00"
+SUNPHARMA,"1,795.00","3,200","1,774.50","1,775.00","16,800","42,100","1,774.50",-20.50,-1.14,"1,774.50","42,100","7,47,06,450","2,15,300",0,0,"1,960.35","1,520.00"
+LT,"4,099.90","12,400","4,124.00","4,125.00","14,100","38,900","4,124.00",24.10,0.59,"4,124.00","38,900","16,04,23,600","4,85,200",0,0,"4,259.00","3,280.00"
+EICHERMOT,"5,120.00","4,100","5,145.00","5,148.00","4,900","14,200","5,145.00",25.00,0.49,"5,145.00","14,200","7,30,59,000","82,400",0,0,"5,190.00","3,910.00"
+MARUTI,"11,140.00","2,800","11,195.00","11,200.00","3,100","9,450","11,195.00",55.00,0.49,"11,195.00","9,450","10,57,92,750","1,78,900",0,0,"13,680.00","10,725.00"`;
+
+    // Global application state
+    let allStocks = [];
+    let filteredStocks = [];
+    let sortState = { key: 'pctChange', dir: 'desc' };
+    let currentFileName = '';
+    let isIndicativeFallback = false;
+    let activeModalStock = null;
+
+    // DOM Elements
+    const csvFileInput = document.getElementById('csvFileInput');
+    const dropZone = document.getElementById('dropZone');
+    const loadSampleBtn = document.getElementById('loadSampleBtn');
+    const screenerTableBody = document.getElementById('screenerTableBody');
+    const spotlightGrid = document.getElementById('spotlightGrid');
+
+    // Filter Inputs
+    const minGapInput = document.getElementById('minGapInput');
+    const minQtyInput = document.getElementById('minQtyInput');
+    const minTurnoverInput = document.getElementById('minTurnoverInput');
+    const directionFilter = document.getElementById('directionFilter');
+    const symbolSearchInput = document.getElementById('symbolSearchInput');
+
+    // Live IST Clock Updater
+    function updateISTClock() {
+      try {
+        const now = new Date();
+        const istTime = new Intl.DateTimeFormat('en-IN', {
+          timeZone: 'Asia/Kolkata',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false
+        }).format(now);
+        document.getElementById('istClock').textContent = `${istTime} IST`;
+      } catch (e) {
+        document.getElementById('istClock').textContent = '09:09:00 IST';
+      }
+    }
+    setInterval(updateISTClock, 1000);
+    updateISTClock();
+
+    // Non-blocking Toast Banner (Never uses alert())
+    let toastTimeout = null;
+    function showToast(message, type = 'success') {
+      const banner = document.getElementById('toastBanner');
+      const msgEl = document.getElementById('toastMessage');
+      const dotEl = document.getElementById('toastDot');
+      msgEl.textContent = message;
+      dotEl.className = `w-2 h-2 rounded-full shrink-0 ${
+        type === 'error' ? 'bg-rose-400' : type === 'warn' ? 'bg-amber-400' : 'bg-emerald-400'
+      }`;
+      banner.classList.remove('hidden');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => banner.classList.add('hidden'), 3800);
+    }
+
+    // Robust CSV Line Parser (handles quoted numbers with commas like "1,145.00")
+    function parseCSVLine(line) {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === ',' && !inQuotes) {
+          result.push(current.trim());
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+    // Numeric cleaner for NSE CSV fields
+    function cleanNum(val) {
+      if (val === undefined || val === null) return 0;
+      const str = String(val).replace(/,/g, '').replace(/"/g, '').trim();
+      if (str === '' || str === '-' || str === 'NA' || str === 'N/A') return 0;
+      const num = parseFloat(str);
+      return isNaN(num) ? 0 : num;
+    }
+
+    // Formatters
+    const fmtPrice = (n) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtInt = (n) => Math.round(n).toLocaleString('en-IN');
+    const fmtCr = (n) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    /**
+     * Core NSE Pre-Open CSV Parser & Analytical Engine
+     */
+    function processNSECSV(csvText, fileName = 'Uploaded CSV') {
+      try {
+        const rawLines = csvText.split(/\r?\n/).filter(l => l.trim().length > 0);
+        if (rawLines.length < 2) {
+          showToast('CSV file appears empty or invalid.', 'error');
+          return;
+        }
+
+        // Normalize headers (strip whitespace, quotes, newlines)
+        const headers = parseCSVLine(rawLines[0]).map(h =>
+          h.replace(/^\uFEFF/, '').replace(/\s+/g, ' ').trim().toUpperCase()
+        );
+
+        const colIdx = (names) => {
+          for (const name of names) {
+            const idx = headers.findIndex(h => h === name || h.includes(name));
+            if (idx !== -1) return idx;
+          }
+          return -1;
+        };
+
+        const idxSymbol = colIdx(['SYMBOL']);
+        const idxPrevClose = colIdx(['PREV. CLOSE', 'PREV CLOSE']);
+        const idxBidQty = colIdx(['BEST BID QTY']);
+        const idxBidPrice = colIdx(['BEST BID PRICE']);
+        const idxAskPrice = colIdx(['BEST ASK PRICE']);
+        const idxAskQty = colIdx(['BEST ASK QTY']);
+        const idxIndQty = colIdx(['INDICATIVE EQUILIBRIUM QUANTITY']);
+        const idxIndPrice = colIdx(['INDICATIVE EQUILIBRIUM PRICE']);
+        const idxChange = colIdx(['CHANGE']);
+        const idxPctChange = colIdx(['%CHANGE', '% CHANGE']);
+        const idxFinalPrice = colIdx(['FINAL PRICE']);
+        const idxFinalVol = colIdx(['FINAL VOLUME']);
+        const idxValue = colIdx(['VALUE']);
+        const idx52High = colIdx(['52 WEEK HIGH', '52W HIGH']);
+        const idx52Low = colIdx(['52 WEEK LOW', '52W LOW']);
+
+        if (idxSymbol === -1 || idxPrevClose === -1) {
+          showToast('Missing required NSE columns (SYMBOL / PREV. CLOSE). Please verify CSV format.', 'error');
+          return;
+        }
+
+        let finalPriceCount = 0;
+        let indicativeFallbackCount = 0;
+        const parsed = [];
+
+        for (let i = 1; i < rawLines.length; i++) {
+          const cols = parseCSVLine(rawLines[i]);
+          if (cols.length < 4) continue;
+
+          const symbol = (cols[idxSymbol] || '').replace(/"/g, '').trim();
+          if (!symbol || symbol.toUpperCase() === 'SYMBOL') continue;
+
+          const prevClose = cleanNum(cols[idxPrevClose]);
+          if (prevClose <= 0) continue;
+
+          const finalPrice = idxFinalPrice !== -1 ? cleanNum(cols[idxFinalPrice]) : 0;
+          const indPrice = idxIndPrice !== -1 ? cleanNum(cols[idxIndPrice]) : 0;
+          const finalVol = idxFinalVol !== -1 ? cleanNum(cols[idxFinalVol]) : 0;
+          const indQty = idxIndQty !== -1 ? cleanNum(cols[idxIndQty]) : 0;
+
+          // Automatic fallback for pre-9:08 AM exports
+          let openPrice = finalPrice;
+          let usedIndicativePrice = false;
+          if (openPrice <= 0 && indPrice > 0) {
+            openPrice = indPrice;
+            usedIndicativePrice = true;
+          } else if (openPrice <= 0) {
+            openPrice = prevClose;
+          }
+
+          let volume = finalVol;
+          if (volume <= 0 && indQty > 0) {
+            volume = indQty;
+          }
+
+          if (finalPrice > 0) finalPriceCount++;
+          if (usedIndicativePrice) indicativeFallbackCount++;
+
+          const rawChange = idxChange !== -1 ? cleanNum(cols[idxChange]) : 0;
+          const rawPct = idxPctChange !== -1 ? cleanNum(cols[idxPctChange]) : 0;
+          const change = rawChange !== 0 ? rawChange : (openPrice - prevClose);
+          const pctChange = rawPct !== 0 ? rawPct : ((openPrice - prevClose) / prevClose) * 100;
+
+          const rawValue = idxValue !== -1 ? cleanNum(cols[idxValue]) : 0;
+          const turnoverCr = rawValue > 0 ? (rawValue / 1e7) : ((openPrice * volume) / 1e7);
+
+          const bidQty = idxBidQty !== -1 ? cleanNum(cols[idxBidQty]) : 0;
+          const askQty = idxAskQty !== -1 ? cleanNum(cols[idxAskQty]) : 0;
+          const bidPrice = idxBidPrice !== -1 ? cleanNum(cols[idxBidPrice]) : 0;
+          const askPrice = idxAskPrice !== -1 ? cleanNum(cols[idxAskPrice]) : 0;
+
+          const high52 = idx52High !== -1 ? cleanNum(cols[idx52High]) : 0;
+          const low52 = idx52Low !== -1 ? cleanNum(cols[idx52Low]) : 0;
+
+          const dist52High = high52 > 0 ? ((openPrice - high52) / high52) * 100 : null;
+          const dist52Low = low52 > 0 ? ((openPrice - low52) / low52) * 100 : null;
+
+          // Residual Bid/Ask Imbalance Ratio (>1 means more buyers waiting, <1 means more sellers waiting)
+          const totalQueue = bidQty + askQty;
+          const bidSharePct = totalQueue > 0 ? (bidQty / totalQueue) * 100 : 50;
+          const imbalanceRatio = askQty > 0 ? (bidQty / askQty) : (bidQty > 0 ? 99 : 1);
+
+          // Setup Classification & Composite "Stock in Play" Score
+          const analysis = classifySetup({
+            symbol, prevClose, openPrice, change, pctChange,
+            volume, turnoverCr, bidQty, askQty, bidSharePct, imbalanceRatio,
+            high52, low52, dist52High, dist52Low
+          });
+
+          parsed.push({
+            symbol,
+            prevClose,
+            openPrice,
+            change,
+            pctChange,
+            volume,
+            turnoverCr,
+            bidQty,
+            askQty,
+            bidPrice,
+            askPrice,
+            bidSharePct,
+            imbalanceRatio,
+            high52,
+            low52,
+            dist52High,
+            dist52Low,
+            ...analysis
+          });
+        }
+
+        if (parsed.length === 0) {
+          showToast('No valid stock rows found in CSV.', 'error');
+          return;
+        }
+
+        allStocks = parsed;
+        currentFileName = fileName;
+        isIndicativeFallback = indicativeFallbackCount > finalPriceCount;
+
+        updateModeBadge();
+        updateKPIs();
+        renderSpotlightCards();
+        applyFiltersAndRenderTable();
+
+        showToast(`Loaded ${parsed.length} stocks from ${fileName}`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Error parsing CSV file. Check console for details.', 'error');
+      }
+    }
+
+    /**
+     * Classifies each stock's pre-open setup and computes a Stock-in-Play conviction score
+     */
+    function classifySetup(s) {
+      const absGap = Math.abs(s.pctChange);
+      const isBull = s.pctChange > 0;
+      const isBear = s.pctChange < 0;
+
+      // Base score from gap magnitude + log-scaled turnover + volume confirmation
+      let score = absGap * 18;
+      if (s.turnoverCr >= 5) score += Math.min(25, Math.log10(s.turnoverCr) * 14);
+      if (s.volume >= 50000) score += 10;
+
+      let setupTag = 'Neutral / Range';
+      let tagStyle = 'bg-slate-800 text-slate-300 border-slate-700';
+      let diagnosis = '';
+      let planSteps = [];
+
+      if (isBull) {
+        const near52High = s.dist52High !== null && s.dist52High >= -1.2;
+        const lopsidedBids = s.bidSharePct >= 62 && s.bidQty >= 15000;
+        const heavyAsks = s.bidSharePct <= 42 && s.askQty >= 25000;
+
+        if (near52High && absGap >= 1.5) {
+          setupTag = '52W High Breakout';
+          tagStyle = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40';
+          score += 22;
+          diagnosis = `Gapping up +${s.pctChange.toFixed(2)}% to ₹${fmtPrice(s.openPrice)} right at/above its 52-Week High (₹${fmtPrice(s.high52)}) on ₹${fmtCr(s.turnoverCr)} Cr pre-open turnover. Zero recent overhead supply makes this a high-conviction institutional breakout watch.`;
+          planSteps = [
+            `Avoid chasing at 9:15 AM; observe whether price holds above ₹${fmtPrice(s.high52 > 0 ? s.high52 : s.openPrice * 0.995)} and Session VWAP during 9:15–9:30 AM.`,
+            `Long Trigger: 5-minute candle close above the first 15-min high with rising volume.`,
+            `Invalidation / Stop-Loss: Place below Session VWAP or ₹${fmtPrice(s.openPrice * 0.988)} (~1.2% risk).`
+          ];
+        } else if (lopsidedBids && absGap >= 1.5) {
+          setupTag = 'Lopsided Bid Momentum';
+          tagStyle = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40';
+          score += 18;
+          diagnosis = `Strong +${s.pctChange.toFixed(2)}% gap backed by ${fmtInt(s.volume)} matched shares (₹${fmtCr(s.turnoverCr)} Cr) and a lopsided residual buy queue (${fmtInt(s.bidQty)} unfilled bids vs ${fmtInt(s.askQty)} asks). Aggressive institutional demand is entering the 9:15 AM bell.`;
+          planSteps = [
+            `Wait for early profit-booking dip (9:15–9:30 AM) toward yesterday's high or rising Session VWAP.`,
+            `Long Trigger: Bullish 5-minute reclaim candle holding above Session VWAP (₹${fmtPrice(s.openPrice)} zone).`,
+            `Stop-Loss & Target: Stop below the opening-range dip low (~₹${fmtPrice(s.openPrice * 0.988)}); target nearest 1D Daily resistance for 1:3 R:R.`
+          ];
+        } else if (heavyAsks && absGap >= 1.5) {
+          setupTag = 'Heavy Ask Supply - Wait for VWAP';
+          tagStyle = 'bg-amber-500/15 text-amber-300 border-amber-500/40';
+          score += 8;
+          diagnosis = `Gapping up +${s.pctChange.toFixed(2)}% on ₹${fmtCr(s.turnoverCr)} Cr turnover, but residual sell orders (${fmtInt(s.askQty)} asks) outweigh unfilled bids (${fmtInt(s.bidQty)}). Expect initial profit-taking right after 9:15 AM before any sustainable second leg.`;
+          planSteps = [
+            `Do NOT buy the 9:15 AM opening tick—let early sellers clear the ${fmtInt(s.askQty)}-share ask queue first.`,
+            `Long Trigger: Only enter if price dips to Session VWAP, holds support, and breaks back above the 9:15–9:30 AM opening high.`,
+            `Alternative Fade: If price breaks below Session VWAP on heavy red volume by 9:45 AM, stand aside or watch for gap-fill.`
+          ];
+        } else if (absGap >= 1.5) {
+          setupTag = 'Bullish Catalyst Gap';
+          tagStyle = 'bg-sky-500/15 text-sky-300 border-sky-500/40';
+          score += 10;
+          diagnosis = `Opening +${s.pctChange.toFixed(2)}% higher at ₹${fmtPrice(s.openPrice)} with ${fmtInt(s.volume)} shares matched (₹${fmtCr(s.turnoverCr)} Cr) and balanced order book queues.`;
+          planSteps = [
+            `Verify fresh overnight news catalyst vs stale yesterday headline before 9:15 AM.`,
+            `Long Trigger: Opening Range Breakout (ORB) above the 9:30 AM high while holding above Session VWAP.`,
+            `Mark Yesterday's High (₹${fmtPrice(s.prevClose)}) and nearest 1D swing resistance on Upstox.`
+          ];
+        } else {
+          setupTag = 'Mild Positive Drift';
+          diagnosis = `Modest +${s.pctChange.toFixed(2)}% pre-open uptick tracking broader index sentiment rather than a standalone catalyst.`;
+          planSteps = [
+            `Low gap magnitude (<1.5%)—prioritize higher-conviction >=2% gappers unless volume surges abnormally after 9:15 AM.`
+          ];
+        }
+      } else if (isBear) {
+        const lopsidedAsks = s.bidSharePct <= 38 && s.askQty >= 10000;
+        if (absGap >= 1.5 && lopsidedAsks) {
+          setupTag = 'Gap-Down Weakness / Short Watch';
+          tagStyle = 'bg-rose-500/15 text-rose-300 border-rose-500/40';
+          score += 18;
+          diagnosis = `Gapping down ${s.pctChange.toFixed(2)}% to ₹${fmtPrice(s.openPrice)} on ${fmtInt(s.volume)} shares (₹${fmtCr(s.turnoverCr)} Cr) with heavy residual selling pressure (${fmtInt(s.askQty)} asks vs ${fmtInt(s.bidQty)} bids). Sellers control pre-open price discovery.`;
+          planSteps = [
+            `Short Trigger: Wait for any dead-cat bounce toward Session VWAP (9:15–9:35 AM) to fail and break below the opening-range low.`,
+            `Stop-Loss: Place tightly above Session VWAP or ₹${fmtPrice(s.openPrice * 1.012)} (~1.2% risk).`,
+            `Target: Pre-mark the nearest 1D Daily swing low on Upstox for your cover target.`
+          ];
+        } else if (absGap >= 1.5) {
+          setupTag = 'Bearish Gap-Down';
+          tagStyle = 'bg-rose-500/15 text-rose-300 border-rose-500/40';
+          score += 12;
+          diagnosis = `Opening ${s.pctChange.toFixed(2)}% lower at ₹${fmtPrice(s.openPrice)} (₹${fmtCr(s.turnoverCr)} Cr turnover). Watch whether early buyers step in or if price stays trapped below Session VWAP.`;
+          planSteps = [
+            `Intraday Short only if price stays rejected below Session VWAP after 9:30 AM.`,
+            `Avoid catching a falling knife unless a strong 5m reversal reclaims Session VWAP with volume.`
+          ];
+        } else {
+          setupTag = 'Mild Negative Drift';
+          diagnosis = `Modest ${s.pctChange.toFixed(2)}% pre-open dip within normal overnight noise.`;
+          planSteps = [`Monitor only if sector peers break down heavily after 9:15 AM.`];
+        }
+      }
+
+      return { score, setupTag, tagStyle, diagnosis, planSteps };
+    }
+
+    // Update Final vs Indicative Badge in Top Header
+    function updateModeBadge() {
+      const badge = document.getElementById('csvModeBadge');
+      badge.classList.remove('hidden');
+      if (isIndicativeFallback) {
+        badge.textContent = 'INDICATIVE MODE (PRE-9:08 AM FALLBACK)';
+        badge.className = 'text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full border bg-amber-500/15 text-amber-300 border-amber-500/40';
+      } else {
+        badge.textContent = 'FINAL EQUILIBRIUM (9:08+ AM)';
+        badge.className = 'text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full border bg-emerald-500/15 text-emerald-300 border-emerald-500/40';
+      }
+    }
+
+    // Update Market Breadth & Pre-Open KPI Cards
+    function updateKPIs() {
+      const total = allStocks.length;
+      if (total === 0) return;
+
+      let adv = 0, dec = 0, unch = 0;
+      let sumGap = 0, sumTurnover = 0, sumVol = 0;
+      let sipCount = 0;
+
+      // Sort copy by conviction score for Top Institutional Mover
+      const ranked = [...allStocks].sort((a, b) => b.score - a.score);
+
+      for (const s of allStocks) {
+        if (s.pctChange > 0.05) adv++;
+        else if (s.pctChange < -0.05) dec++;
+        else unch++;
+
+        sumGap += s.pctChange;
+        sumTurnover += s.turnoverCr;
+        sumVol += s.volume;
+
+        if (Math.abs(s.pctChange) >= 2.0 && s.volume >= 50000) sipCount++;
+      }
+
+      const avgGap = sumGap / total;
+      const avgGapEl = document.getElementById('avgGapKpi');
+      avgGapEl.textContent = `${avgGap >= 0 ? '+' : ''}${avgGap.toFixed(2)}%`;
+      avgGapEl.className = `text-2xl font-mono font-bold tabular-nums ${
+        avgGap > 0.25 ? 'text-emerald-400' : avgGap < -0.25 ? 'text-rose-400' : 'text-white'
+      }`;
+
+      const regimeEl = document.getElementById('regimeBadge');
+      if (avgGap >= 0.75) {
+        regimeEl.textContent = 'Strong Gap-Up / Risk-On';
+        regimeEl.className = 'text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+      } else if (avgGap <= -0.75) {
+        regimeEl.textContent = 'Gap-Down / Risk-Off';
+        regimeEl.className = 'text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-300 border border-rose-500/30';
+      } else {
+        regimeEl.textContent = 'Flat / Stock-Specific';
+        regimeEl.className = 'text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30';
+      }
+
+      document.getElementById('fileMetaText').textContent = currentFileName;
+      document.getElementById('totalStocksKpi').textContent = `${total} Stocks`;
+      document.getElementById('advCount').textContent = adv;
+      document.getElementById('unchCount').textContent = unch;
+      document.getElementById('decCount').textContent = dec;
+
+      document.getElementById('advBar').style.width = `${(adv / total) * 100}%`;
+      document.getElementById('unchBar').style.width = `${(unch / total) * 100}%`;
+      document.getElementById('decBar').style.width = `${(dec / total) * 100}%`;
+
+      document.getElementById('totalTurnoverKpi').textContent = `₹${fmtCr(sumTurnover)}`;
+      document.getElementById('totalVolumeKpi').textContent = `${fmtInt(sumVol)} total shares matched`;
+      document.getElementById('sipCountKpi').textContent = sipCount;
+
+      const leader = ranked[0];
+      if (leader) {
+        document.getElementById('topLeaderSymbol').textContent = leader.symbol;
+        const leaderGapEl = document.getElementById('topLeaderGap');
+        leaderGapEl.textContent = `${leader.pctChange >= 0 ? '+' : ''}${leader.pctChange.toFixed(2)}%`;
+        leaderGapEl.className = `text-sm font-mono font-bold tabular-nums ${leader.pctChange >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+        document.getElementById('topLeaderSub').textContent = `₹${fmtCr(leader.turnoverCr)} Cr • ${leader.setupTag}`;
+      }
+    }
+
+    // Render Top 4 Spotlight Cards
+    function renderSpotlightCards() {
+      if (allStocks.length === 0) return;
+      const top4 = [...allStocks]
+        .filter(s => Math.abs(s.pctChange) >= 1.0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 4);
+
+      if (top4.length === 0) {
+        spotlightGrid.innerHTML = `<div class="col-span-full rounded-xl bg-panel border border-slate-800 p-6 text-center text-xs text-slate-400">No stocks with &ge;1.0% pre-open gap found in this CSV.</div>`;
+        return;
+      }
+
+      spotlightGrid.innerHTML = top4.map((s, idx) => {
+        const isBull = s.pctChange >= 0;
+        const accentBorder = isBull ? 'border-emerald-500/30 hover:border-emerald-500/60' : 'border-rose-500/30 hover:border-rose-500/60';
+        const gapColor = isBull ? 'text-emerald-400' : 'text-rose-400';
+
+        return `
+          <div class="rounded-xl bg-panel border ${accentBorder} p-4 flex flex-col justify-between transition shadow-lg shadow-black/20">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-[11px] font-mono text-slate-500">#${idx + 1}</span>
+                    <h3 class="text-base font-mono font-bold text-white">${s.symbol}</h3>
+                  </div>
+                  <span class="inline-block mt-1 text-[10px] font-medium px-2 py-0.5 rounded-md border ${s.tagStyle}">${s.setupTag}</span>
+                </div>
+                <div class="text-right font-mono">
+                  <span class="text-lg font-bold ${gapColor} tabular-nums">${isBull ? '+' : ''}${s.pctChange.toFixed(2)}%</span>
+                  <span class="block text-[11px] text-slate-400">₹${fmtPrice(s.prevClose)} &rarr; <strong class="text-white">₹${fmtPrice(s.openPrice)}</strong></span>
+                </div>
+              </div>
+
+              <!-- Matched Liquidity & Residual Queue Bar -->
+              <div class="mt-3 pt-3 border-t border-slate-800/80 space-y-2 text-[11px] font-mono">
+                <div class="flex justify-between text-slate-300">
+                  <span>Qty: <strong class="text-white">${fmtInt(s.volume)}</strong></span>
+                  <span>Val: <strong class="text-white">₹${fmtCr(s.turnoverCr)} Cr</strong></span>
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-[10px] mb-1">
+                    <span class="text-emerald-400">Bid: ${fmtInt(s.bidQty)}</span>
+                    <span class="text-rose-400">Ask: ${fmtInt(s.askQty)}</span>
+                  </div>
+                  <div class="w-full h-1.5 rounded-full bg-rose-500/40 overflow-hidden flex">
+                    <div class="bg-emerald-400 h-full" style="width: ${s.bidSharePct.toFixed(1)}%"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Concise Pre-9:15 Action Summary -->
+              <p class="mt-3 text-[11px] text-slate-300 leading-relaxed line-clamp-3">
+                ${s.planSteps[0] || s.diagnosis}
+              </p>
+            </div>
+
+            <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between">
+              <span class="text-[10px] font-mono text-slate-400">
+                ${s.dist52High !== null ? `52W High: ${s.dist52High >= 0 ? '+' : ''}${s.dist52High.toFixed(1)}%` : ''}
+              </span>
+              <button type="button" onclick="openStockModal('${s.symbol}')" class="text-xs font-semibold text-sky-400 hover:text-sky-300 flex items-center gap-1 cursor-pointer">
+                View Playbook &rarr;
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Apply Interactive Filters & Render Table
+    function applyFiltersAndRenderTable() {
+      const minGap = parseFloat(minGapInput.value) || 0;
+      const minQty = parseFloat(minQtyInput.value) || 0;
+      const minTurnover = parseFloat(minTurnoverInput.value) || 0;
+      const dir = directionFilter.value;
+      const query = symbolSearchInput.value.trim().toUpperCase();
+
+      filteredStocks = allStocks.filter(s => {
+        if (Math.abs(s.pctChange) < minGap) return false;
+        if (s.volume < minQty) return false;
+        if (s.turnoverCr < minTurnover) return false;
+        if (dir === 'BULL' && s.pctChange <= 0) return false;
+        if (dir === 'BEAR' && s.pctChange >= 0) return false;
+        if (query && !s.symbol.toUpperCase().includes(query)) return false;
+        return true;
+      });
+
+      // Sort filtered results
+      filteredStocks.sort((a, b) => {
+        const k = sortState.key;
+        let valA = a[k];
+        let valB = b[k];
+        if (k === 'pctChange') {
+          // Sort by absolute gap when sorting by pctChange desc by default unless user explicitly sorts signed
+          valA = a.pctChange;
+          valB = b.pctChange;
+        }
+        if (typeof valA === 'string') {
+          return sortState.dir === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        }
+        valA = valA ?? -999999;
+        valB = valB ?? -999999;
+        return sortState.dir === 'asc' ? valA - valB : valB - valA;
+      });
+
+      document.getElementById('filteredCountText').textContent = `${filteredStocks.length} matching active filters`;
+      document.getElementById('tableFooterCount').textContent = `Showing ${filteredStocks.length} of ${allStocks.length} stocks`;
+
+      if (filteredStocks.length === 0) {
+        screenerTableBody.innerHTML = `
+          <tr>
+            <td colspan="9" class="py-8 px-4 text-center font-sans text-slate-400">
+              No stocks match your current filter thresholds. Try lowering <strong class="text-slate-200">Min Abs Gap %</strong> or clicking <strong class="text-slate-200">"Show All (0%)"</strong>.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      screenerTableBody.innerHTML = filteredStocks.map(s => {
+        const isBull = s.pctChange >= 0;
+        const gapClass = s.pctChange > 0 ? 'text-emerald-400' : s.pctChange < 0 ? 'text-rose-400' : 'text-slate-300';
+        const dist52Text = s.dist52High !== null
+          ? `<span class="${s.dist52High >= -1 ? 'text-emerald-400 font-bold' : 'text-slate-400'}">${s.dist52High >= 0 ? '+' : ''}${s.dist52High.toFixed(1)}%</span>`
+          : '--';
+
+        return `
+          <tr onclick="openStockModal('${s.symbol}')" class="hover:bg-panelHover transition cursor-pointer group">
+            <td class="py-2.5 px-3.5 font-bold text-white group-hover:text-sky-400 transition">${s.symbol}</td>
+            <td class="py-2.5 px-3 text-right text-slate-400">₹${fmtPrice(s.prevClose)}</td>
+            <td class="py-2.5 px-3 text-right font-semibold text-white">₹${fmtPrice(s.openPrice)}</td>
+            <td class="py-2.5 px-3 text-right font-bold ${gapClass}">${isBull ? '+' : ''}${s.pctChange.toFixed(2)}%</td>
+            <td class="py-2.5 px-3 text-right text-slate-200">${fmtInt(s.volume)}</td>
+            <td class="py-2.5 px-3 text-right text-slate-200">₹${fmtCr(s.turnoverCr)}</td>
+            <td class="py-2.5 px-3">
+              <div class="w-32">
+                <div class="flex justify-between text-[10px] mb-0.5">
+                  <span class="text-emerald-400">${fmtInt(s.bidQty)}</span>
+                  <span class="text-rose-400">${fmtInt(s.askQty)}</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-rose-500/40 overflow-hidden flex">
+                  <div class="bg-emerald-400 h-full" style="width: ${s.bidSharePct.toFixed(0)}%"></div>
+                </div>
+              </div>
+            </td>
+            <td class="py-2.5 px-3 text-right">${dist52Text}</td>
+            <td class="py-2.5 px-3.5">
+              <span class="font-sans text-[11px] font-medium px-2 py-0.5 rounded-md border ${s.tagStyle}">${s.setupTag}</span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Open Quick Trade Plan Modal for a Specific Stock
+    window.openStockModal = function(symbol) {
+      const s = allStocks.find(item => item.symbol === symbol);
+      if (!s) return;
+      activeModalStock = s;
+
+      const isBull = s.pctChange >= 0;
+      document.getElementById('modalSymbol').textContent = s.symbol;
+
+      const gapBadge = document.getElementById('modalGapBadge');
+      gapBadge.textContent = `${isBull ? '+' : ''}${s.pctChange.toFixed(2)}% (₹${s.change >= 0 ? '+' : ''}${fmtPrice(s.change)})`;
+      gapBadge.className = `text-xs font-mono font-bold px-2.5 py-0.5 rounded-full ${
+        isBull ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'
+      }`;
+
+      document.getElementById('modalSetupBadge').textContent = s.setupTag;
+      document.getElementById('modalPrices').textContent = `₹${fmtPrice(s.prevClose)} → ₹${fmtPrice(s.openPrice)}`;
+      document.getElementById('modalVolVal').textContent = `${fmtInt(s.volume)} | ₹${fmtCr(s.turnoverCr)} Cr`;
+      document.getElementById('modalBidAsk').textContent = `${fmtInt(s.bidQty)} vs ${fmtInt(s.askQty)}`;
+      document.getElementById('modal52W').textContent = s.high52 > 0
+        ? `${s.dist52High >= 0 ? '+' : ''}${s.dist52High.toFixed(1)}% vs ₹${fmtPrice(s.high52)}`
+        : 'N/A';
+
+      document.getElementById('modalDiagnosis').textContent = s.diagnosis;
+      document.getElementById('modalPlanList').innerHTML = s.planSteps.map(step => `<li>${step}</li>`).join('');
+
+      document.getElementById('tradePlanModal').classList.remove('hidden');
+    };
+
+    // Close Modal
+    document.getElementById('closeModalBtn').addEventListener('click', () => {
+      document.getElementById('tradePlanModal').classList.add('hidden');
+    });
+    document.getElementById('tradePlanModal').addEventListener('click', (e) => {
+      if (e.target.id === 'tradePlanModal') {
+        document.getElementById('tradePlanModal').classList.add('hidden');
+      }
+    });
+
+    // Load Stock Levels directly into Position Size & 1:3 R:R Calculator
+    document.getElementById('modalLoadCalcBtn').addEventListener('click', () => {
+      if (!activeModalStock) return;
+      const s = activeModalStock;
+      const isBull = s.pctChange >= 0;
+
+      document.getElementById('calcSymbolTag').textContent = s.symbol;
+      const entry = Number(s.openPrice.toFixed(2));
+      // Default ~1.1% structural stop-loss and 1:3 target
+      const riskUnit = Math.max(0.5, Number((entry * 0.011).toFixed(2)));
+      const stop = isBull ? Number((entry - riskUnit).toFixed(2)) : Number((entry + riskUnit).toFixed(2));
+      const target = isBull ? Number((entry + riskUnit * 3).toFixed(2)) : Number((entry - riskUnit * 3).toFixed(2));
+
+      document.getElementById('calcEntry').value = entry;
+      document.getElementById('calcStop').value = stop;
+      document.getElementById('calcTarget').value = target;
+
+      recalculatePositionSize();
+      document.getElementById('tradePlanModal').classList.add('hidden');
+      showToast(`Loaded ${s.symbol} levels into R:R Calculator`, 'success');
+    });
+
+    /**
+     * Position Size & 1:3 R:R Calculator Logic
+     */
+    function recalculatePositionSize() {
+      const maxRisk = parseFloat(document.getElementById('calcRiskRs').value) || 0;
+      const mode = document.getElementById('calcProductMode').value;
+      const entry = parseFloat(document.getElementById('calcEntry').value) || 0;
+      const stop = parseFloat(document.getElementById('calcStop').value) || 0;
+      const target = parseFloat(document.getElementById('calcTarget').value) || 0;
+
+      const riskPerShare = Math.abs(entry - stop);
+      if (entry <= 0 || riskPerShare <= 0) {
+        document.getElementById('calcDirRisk').textContent = 'Invalid Entry / SL';
+        document.getElementById('calcQtyOut').textContent = '0 Shares';
+        return;
+      }
+
+      const isLong = entry > stop;
+      const rewardPerShare = isLong ? (target - entry) : (entry - target);
+      const rrRatio = rewardPerShare / riskPerShare;
+      const qty = Math.max(1, Math.floor(maxRisk / riskPerShare));
+
+      const fullCapital = qty * entry;
+      const marginRequired = mode === 'MIS' ? (fullCapital / 5) : fullCapital;
+
+      // Estimated Upstox round-trip brokerage + STT + exchange + GST
+      const turnover = qty * (entry + Math.max(target, entry));
+      const brokerage = mode === 'MIS'
+        ? Math.min(20, qty * entry * 0.0005) + Math.min(20, qty * target * 0.0005)
+        : 0; // Upstox zero/flat delivery or minimal statutory charges
+      const sttAndTaxes = mode === 'MIS' ? (turnover * 0.00032) : (turnover * 0.00115);
+      const totalFees = brokerage + sttAndTaxes;
+
+      const grossProfit = qty * rewardPerShare;
+      const netProfit = grossProfit - totalFees;
+
+      document.getElementById('calcDirRisk').textContent = `${isLong ? 'LONG' : 'SHORT'} | ₹${fmtPrice(riskPerShare)}/sh`;
+      document.getElementById('calcQtyOut').textContent = `${fmtInt(qty)} Shares`;
+      document.getElementById('calcMarginOut').textContent = mode === 'MIS'
+        ? `₹${fmtInt(marginRequired)} (Full: ₹${fmtInt(fullCapital)})`
+        : `₹${fmtInt(fullCapital)} (Delivery)`;
+
+      const rrEl = document.getElementById('calcRROut');
+      rrEl.textContent = `1 : ${rrRatio.toFixed(2)}`;
+      rrEl.className = `px-2 py-0.5 rounded font-bold ${
+        rrRatio >= 2.5 ? 'bg-emerald-500/15 text-emerald-400' : rrRatio >= 1.5 ? 'bg-amber-500/15 text-amber-400' : 'bg-rose-500/15 text-rose-400'
+      }`;
+
+      document.getElementById('calcFeesOut').textContent = `~₹${fmtPrice(totalFees)} round-trip`;
+      const netEl = document.getElementById('calcNetProfitOut');
+      netEl.textContent = `${netProfit >= 0 ? '+' : ''}₹${fmtPrice(netProfit)}`;
+      netEl.className = `font-semibold ${netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+    }
+
+    // Auto-Set 1:3 Target button
+    document.getElementById('auto3RBtn').addEventListener('click', () => {
+      const entry = parseFloat(document.getElementById('calcEntry').value) || 0;
+      const stop = parseFloat(document.getElementById('calcStop').value) || 0;
+      if (entry <= 0 || entry === stop) return;
+      const risk = Math.abs(entry - stop);
+      const isLong = entry > stop;
+      const target3R = isLong ? (entry + risk * 3) : (entry - risk * 3);
+      document.getElementById('calcTarget').value = target3R.toFixed(2);
+      recalculatePositionSize();
+    });
+
+    ['calcRiskRs', 'calcProductMode', 'calcEntry', 'calcStop', 'calcTarget'].forEach(id => {
+      document.getElementById(id).addEventListener('input', recalculatePositionSize);
+    });
+    recalculatePositionSize();
+
+    // Quick Filter Presets
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.preset-btn').forEach(b => {
+          b.className = 'preset-btn px-2.5 py-1 rounded-md text-xs font-mono font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition cursor-pointer';
+        });
+        btn.className = 'preset-btn px-2.5 py-1 rounded-md text-xs font-mono font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/25 transition cursor-pointer';
+
+        const preset = btn.dataset.preset;
+        if (preset === 'sip') {
+          minGapInput.value = '2.0';
+          minQtyInput.value = '50000';
+          minTurnoverInput.value = '5';
+        } else if (preset === 'default') {
+          minGapInput.value = '1.5';
+          minQtyInput.value = '50000';
+          minTurnoverInput.value = '5';
+        } else if (preset === 'movers') {
+          minGapInput.value = '1.0';
+          minQtyInput.value = '25000';
+          minTurnoverInput.value = '2';
+        } else {
+          minGapInput.value = '0';
+          minQtyInput.value = '0';
+          minTurnoverInput.value = '0';
+        }
+        applyFiltersAndRenderTable();
+      });
+    });
+
+    // Live Filter Event Listeners
+    [minGapInput, minQtyInput, minTurnoverInput, directionFilter, symbolSearchInput].forEach(el => {
+      el.addEventListener('input', applyFiltersAndRenderTable);
+    });
+
+    // Table Column Sorting
+    document.querySelectorAll('th[data-sort]').forEach(th => {
+      th.addEventListener('click', () => {
+        const key = th.dataset.sort;
+        if (sortState.key === key) {
+          sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
+        } else {
+          sortState.key = key;
+          sortState.dir = 'desc';
+        }
+        document.querySelectorAll('.sort-ind').forEach(span => span.textContent = '');
+        th.querySelector('.sort-ind').textContent = sortState.dir === 'asc' ? '▲' : '▼';
+        applyFiltersAndRenderTable();
+      });
+    });
+
+    // Copy Watchlist Symbols (Using execCommand('copy') for reliable iframe clipboard support)
+    document.getElementById('copyWatchlistBtn').addEventListener('click', () => {
+      if (filteredStocks.length === 0) {
+        showToast('No filtered symbols to copy.', 'warn');
+        return;
+      }
+      const listStr = filteredStocks.map(s => `NSE:${s.symbol}`).join(', ');
+      const tempArea = document.createElement('textarea');
+      tempArea.value = listStr;
+      tempArea.style.position = 'fixed';
+      tempArea.style.opacity = '0';
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Copied ${filteredStocks.length} symbols (${listStr.slice(0, 40)}...)`, 'success');
+      } catch (err) {
+        showToast('Unable to copy watchlist automatically.', 'error');
+      }
+      document.body.removeChild(tempArea);
+    });
+
+    // Export Filtered Setups to CSV
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      if (filteredStocks.length === 0) {
+        showToast('No filtered rows to export.', 'warn');
+        return;
+      }
+      const headers = ['SYMBOL', 'PREV_CLOSE', 'ACTIVE_OPEN', 'GAP_PCT', 'PRE_OPEN_QTY', 'TURNOVER_CR', 'BEST_BID_QTY', 'BEST_ASK_QTY', 'DIST_52W_HIGH_PCT', 'SETUP_TAG'];
+      const rows = filteredStocks.map(s => [
+        s.symbol,
+        s.prevClose.toFixed(2),
+        s.openPrice.toFixed(2),
+        s.pctChange.toFixed(2),
+        Math.round(s.volume),
+        s.turnoverCr.toFixed(2),
+        Math.round(s.bidQty),
+        Math.round(s.askQty),
+        s.dist52High !== null ? s.dist52High.toFixed(2) : '',
+        `"${s.setupTag}"`
+      ].join(','));
+
+      const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `NSE_Stocks_In_Play_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${filteredStocks.length} setups to CSV`, 'success');
+    });
+
+    // Reset Checklist
+    document.getElementById('resetChecklistBtn').addEventListener('click', () => {
+      document.querySelectorAll('.checklist-item').forEach(cb => cb.checked = false);
+      showToast('Pre-market checklist reset', 'success');
+    });
+
+    // File Upload & Drag-and-Drop Handlers
+    function handleFileSelection(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        processNSECSV(e.target.result, file.name);
+      };
+      reader.onerror = () => showToast('Failed to read the uploaded CSV file.', 'error');
+      reader.readAsText(file);
+    }
+
+    csvFileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        handleFileSelection(e.target.files[0]);
+      }
+    });
+
+    dropZone.addEventListener('click', () => csvFileInput.click());
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('border-emerald-500', 'bg-panel');
+    });
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('border-emerald-500', 'bg-panel');
+    });
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('border-emerald-500', 'bg-panel');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleFileSelection(e.dataTransfer.files[0]);
+      }
+    });
+
+    // Load Sample Data Button
+    loadSampleBtn.addEventListener('click', () => {
+      processNSECSV(SAMPLE_CSV_DATA, 'MW-Pre-Open-Market-NIFTY 50-25-Nov-2026.csv');
+    });
+  </script>
+</body>
+</html>
